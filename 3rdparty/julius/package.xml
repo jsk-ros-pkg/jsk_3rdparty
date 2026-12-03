@@ -1,10 +1,10 @@
 <package>
   <name>julius</name>
-  <version>2.1.29</version>
+  <version>3.0.1</version>
   <description>julius: Open-Source Large Vocabulary CSR Engine (http://julius.sourceforge.jp/index.php)</description>
   <maintainer email="k-okada@jsk.t.u-tokyo.ac.jp">Kei Okada</maintainer>
 
-  <license>GPL</license>
+  <license>BSD-3-Clause</license>
 
   <url type="website">http://ros.org/wiki/julius</url>
   <!-- <url type="bugtracker"></url> -->
