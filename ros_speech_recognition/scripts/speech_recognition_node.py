@@ -781,11 +781,10 @@ class ROSSpeechRecognition(object):
         stamp = ros_compat.now_sec(self.node)
         active = False
         for tts_topic_name in self.tts_topic_names:
-            status = self.tts_status.get(tts_topic_name)
-            if status:
-                if status > 0:
-                    active = True
-                    self.tts_status.__setitem__(tts_topic_name, None)  # clear the status
+            # pop() takes and clears the status at once, not to lose a chunk
+            # which comes between reading and clearing it
+            if self.tts_status.pop(tts_topic_name, None):
+                active = True
         for tts_action in self.tts_actions:
             status = self.tts_status.get(tts_action)
             for st in (status.status_list if status else []):
