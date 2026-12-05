@@ -5,7 +5,8 @@ if("$ENV{ROS_VERSION}" EQUAL 2)
   find_package(ament_cmake REQUIRED)
   find_package(rclcpp REQUIRED)
   find_package(std_msgs REQUIRED)
-  find_package(Boost REQUIRED COMPONENTS system)
+  # Boost.System is header only (Boost 1.90 of resolute has no boost_system)
+  find_package(Boost REQUIRED)
 
   # rosping sends ICMP ECHO_REQUEST with a raw socket, which needs root, so
   # it is installed setuid root as on ROS1 (below). The dynamic loader
@@ -15,7 +16,7 @@ if("$ENV{ROS_VERSION}" EQUAL 2)
   set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
   add_executable(rosping src/rosping.cpp src/ping.cpp)
   target_include_directories(rosping PRIVATE ${Boost_INCLUDE_DIRS})
-  target_link_libraries(rosping ${Boost_LIBRARIES} rclcpp::rclcpp ${std_msgs_TARGETS})
+  target_link_libraries(rosping rclcpp::rclcpp ${std_msgs_TARGETS})
   target_link_options(rosping PRIVATE "-Wl,--disable-new-dtags")
 
   install(TARGETS rosping

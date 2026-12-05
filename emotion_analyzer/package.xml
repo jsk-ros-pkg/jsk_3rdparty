@@ -24,7 +24,8 @@
   <exec_depend>audio_common_msgs</exec_depend>
   <exec_depend condition="$ROS_VERSION == 1">message_runtime</exec_depend>
   <exec_depend condition="$ROS_VERSION == 2">rosidl_default_runtime</exec_depend>
-  <exec_depend>python3-pydub</exec_depend>
+  <!-- pydub of ROS 2 is in the uv venv (with audioop-lts on Python 3.13 and later), and resolute has no python3-pydub -->
+  <exec_depend condition="$ROS_VERSION == 1">python3-pydub</exec_depend>
   <exec_depend>python3-soundfile</exec_depend>
   <exec_depend condition="$ROS_VERSION == 1">rospy</exec_depend>
   <exec_depend condition="$ROS_VERSION == 2">rclpy</exec_depend>

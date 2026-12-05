@@ -8,6 +8,9 @@ requires-python = ">=3.10"
 dependencies = [
     # the scripts use the legacy HumeStreamClient, removed in hume 0.7
     "hume[stream]<0.7",
+    # pydub (of hume) imports audioop, which Python 3.13 removed (e.g. lyrical
+    # of resolute, Python 3.14)
+    "audioop-lts; python_version >= '3.13'",
     # soundfile comes from apt (python3-soundfile), its numpy wheel
     # breaks dh_strip of the buildfarm
 ]
