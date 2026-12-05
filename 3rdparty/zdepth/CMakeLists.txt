@@ -1,4 +1,9 @@
-cmake_minimum_required(VERSION 2.8.3)
+if("$ENV{ROS_VERSION}" EQUAL 2)
+  # CMake 4 (e.g. of resolute) has no compatibility with CMake < 3.5
+  cmake_minimum_required(VERSION 3.8)
+else()
+  cmake_minimum_required(VERSION 2.8.3)
+endif()
 project(zdepth)
 
 include(ExternalProject)
