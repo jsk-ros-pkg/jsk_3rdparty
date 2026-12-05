@@ -11,7 +11,7 @@ dependencies = [
     # its sdist needs pkg_resources, so grpcio 1.75.1 or later (the first one
     # with its wheels) and the newer google libraries on Python 3.14
     "click<=6.7",
-    "gdown==4.7.3",
+    "gdown==5.2.2",
     "google-api-core[grpc]==2.16.2; python_version < '3.14'",
     "google-api-core[grpc]; python_version >= '3.14'",
     "google-api-python-client==2.117.0",

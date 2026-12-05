@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.10"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -249,19 +249,18 @@ wheels = [
 
 [[package]]
 name = "gdown"
-version = "4.7.3"
+version = "5.2.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "filelock", version = "4.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "filelock", version = "4.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "requests", extra = ["socks"] },
-    { name = "six" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a5/4a/d15226eeabd5f4fb724d40cf504d4b62794b8562b0ef36933063baf1e767/gdown-4.7.3.tar.gz", hash = "sha256:37edc3a0edda1a7fe5ebcc631c3aad0612582766460630ee52f481ba1ec7aefe", size = 16004, upload-time = "2024-01-16T13:22:04.462Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5d/e2/831920e510e3cce91627adab9997944b32842f7cd0dc4c023f24655531e0/gdown-5.2.2.tar.gz", hash = "sha256:a4bafbaa627d67bdaa68d274e9e957127ba810b4bcf4505e2b57ea45aa0aa1e6", size = 360218, upload-time = "2026-04-12T06:00:10.571Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/55/2e/abfb9226a0aaf7dd333f9475335a1d9522155307d69220d751c89fc0b85d/gdown-4.7.3-py3-none-any.whl", hash = "sha256:aeb7b979b35efd007d0c12fee17350f007aeb5fa84a9def09381d765075ba9ce", size = 16146, upload-time = "2024-01-16T13:22:01.625Z" },
+    { url = "https://files.pythonhosted.org/packages/20/ad/0e30d078a2cc84a17a81c0a1f226d617edf12ddd375dafe021fb66a2c8b0/gdown-5.2.2-py3-none-any.whl", hash = "sha256:e1ed2638abb931668725c79298900629b31e20f02b7c55a2685e9249edb51e09", size = 18630, upload-time = "2026-04-12T06:00:08.346Z" },
 ]
 
 [[package]]
@@ -409,7 +408,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "click", specifier = "<=6.7" },
-    { name = "gdown", specifier = "==4.7.3" },
+    { name = "gdown", specifier = "==5.2.2" },
     { name = "google-api-core", extras = ["grpc"], marker = "python_full_version < '3.14'", specifier = "==2.16.2" },
     { name = "google-api-core", extras = ["grpc"], marker = "python_full_version >= '3.14'" },
     { name = "google-api-python-client", specifier = "==2.117.0" },
