@@ -298,6 +298,11 @@ class ROSSpeechRecognition(object):
         self.tts_tolerance = ros_compat.get_param(node, "~tts_tolerance", 1.0)  # sec
         tts_action_names = ros_compat.get_param(node,
             '~tts_action_names', ['sound_play'])
+        # the audio topics of text-to-speech, none by default: 'audio' would be the
+        # microphone (~audio_topic), which would cancel the recognition all the time;
+        # [''] instead of [] as ROS2 parameters need the type of the list
+        self.tts_topic_names = [t for t in ros_compat.get_param(
+            node, '~tts_topic_names', ['']) if t]
 
         self.tts_action = None
         self.last_tts = None
@@ -308,6 +313,14 @@ class ROSSpeechRecognition(object):
         # (actionlib's action_client.last_status_msg)
         self.tts_status = {}
         if self.self_cancellation:
+            for tts_topic_name in self.tts_topic_names:
+                # the default QoS of jsk_ros1_ros2_compat >= 3.0.6 (BEST_EFFORT and VOLATILE on ROS2)
+                # reads the audio of any publisher, reliable or best-effort
+                ros_compat.create_subscription(node,
+                    tts_topic_name, AudioData,
+                    # an empty message does not overwrite a chunk the timer has not seen
+                    lambda msg, a=tts_topic_name: msg.data and self.tts_status.__setitem__(a, len(msg.data)),
+                    queue_size=1)
             for tts_action_name in tts_action_names:
                 tts_action = ros_compat.create_simple_action_client(node,
                     tts_action_name, SoundRequestAction)
@@ -326,7 +339,8 @@ class ROSSpeechRecognition(object):
                     ros_compat.loginfo(node,
                         "action '{}' is not initialized."
                         .format(tts_action_name))
-                self.tts_timer = ros_compat.create_timer(node, 0.1, self.tts_timer_cb)
+            # one timer for the actions and the topics, also with ~tts_topic_names only
+            self.tts_timer = ros_compat.create_timer(node, 0.1, self.tts_timer_cb)
 
         # GoogleCloudStream backend state — lazy-initialised in config_callback.
         # These MUST be set before dyn_srv = Server(...) because Server.__init__
@@ -767,6 +781,11 @@ class ROSSpeechRecognition(object):
     def tts_timer_cb(self, event):
         stamp = ros_compat.now_sec(self.node)
         active = False
+        for tts_topic_name in self.tts_topic_names:
+            # pop() takes and clears the status at once, not to lose a chunk
+            # which comes between reading and clearing it
+            if self.tts_status.pop(tts_topic_name, None):
+                active = True
         for tts_action in self.tts_actions:
             status = self.tts_status.get(tts_action)
             for st in (status.status_list if status else []):
@@ -779,7 +798,9 @@ class ROSSpeechRecognition(object):
             if not self.is_canceling:
                 ros_compat.logdebug(self.node, "START CANCELLATION")
                 self.is_canceling = True
-                self.last_tts = None
+            # tts_tolerance counts from the last activity, e.g. the last chunk of
+            # the audio of ~tts_topic_names, which may not come every tick
+            self.last_tts = None
         elif self.is_canceling:
             if self.last_tts is None:
                 self.last_tts = stamp
