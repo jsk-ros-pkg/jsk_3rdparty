@@ -9,13 +9,22 @@
 //
 
 #include <boost/asio.hpp>
+#include <boost/asio/deadline_timer.hpp>
 #include <boost/bind.hpp>
+#include <boost/date_time/posix_time/posix_time_types.hpp>
+#include <boost/version.hpp>
 #include <istream>
 #include <iostream>
 #include <ostream>
 
 #include "icmp_header.hpp"
 #include "ipv4_header.hpp"
+
+#if BOOST_VERSION >= 108700
+// Boost 1.87 removed io_service, the old name of io_context (e.g. Boost 1.90
+// of resolute)
+namespace boost { namespace asio { typedef io_context io_service; } }
+#endif
 
 using boost::asio::ip::icmp;
 using boost::asio::deadline_timer;
@@ -28,8 +37,13 @@ public:
         : resolver_(io_service), socket_(io_service, icmp::v4()),
           timer_(io_service), sequence_number_(0), num_replies_(0)
     {
+#if BOOST_VERSION >= 108700
+        // Boost 1.87 removed resolver::query
+        destination_ = *resolver_.resolve(icmp::v4(), destination, "").begin();
+#else
         icmp::resolver::query query(icmp::v4(), destination, "");
         destination_ = *resolver_.resolve(query);
+#endif
 
         start_send();
         start_receive();
