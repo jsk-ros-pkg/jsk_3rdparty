@@ -798,7 +798,9 @@ class ROSSpeechRecognition(object):
             if not self.is_canceling:
                 ros_compat.logdebug(self.node, "START CANCELLATION")
                 self.is_canceling = True
-                self.last_tts = None
+            # tts_tolerance counts from the last activity, e.g. the last chunk of
+            # the audio of ~tts_topic_names, which may not come every tick
+            self.last_tts = None
         elif self.is_canceling:
             if self.last_tts is None:
                 self.last_tts = stamp
