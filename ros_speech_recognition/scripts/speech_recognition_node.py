@@ -338,7 +338,8 @@ class ROSSpeechRecognition(object):
                     ros_compat.loginfo(node,
                         "action '{}' is not initialized."
                         .format(tts_action_name))
-                self.tts_timer = ros_compat.create_timer(node, 0.1, self.tts_timer_cb)
+            # one timer for the actions and the topics, also with ~tts_topic_names only
+            self.tts_timer = ros_compat.create_timer(node, 0.1, self.tts_timer_cb)
 
         # GoogleCloudStream backend state — lazy-initialised in config_callback.
         # These MUST be set before dyn_srv = Server(...) because Server.__init__
