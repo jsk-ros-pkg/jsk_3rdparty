@@ -318,7 +318,8 @@ class ROSSpeechRecognition(object):
                 # reads the audio of any publisher, reliable or best-effort
                 ros_compat.create_subscription(node,
                     tts_topic_name, AudioData,
-                    lambda msg, a=tts_topic_name: self.tts_status.__setitem__(a, len(msg.data)),
+                    # an empty message does not overwrite a chunk the timer has not seen
+                    lambda msg, a=tts_topic_name: msg.data and self.tts_status.__setitem__(a, len(msg.data)),
                     queue_size=1)
             for tts_action_name in tts_action_names:
                 tts_action = ros_compat.create_simple_action_client(node,
