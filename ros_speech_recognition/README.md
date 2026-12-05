@@ -105,7 +105,8 @@ then the final utterance on `~voice_topic` as usual.
 - Endpointing combines Google's own `is_final` flag with a stability timer, `~google_cloud_endpoint_stable_s`
   (default: 1.0 s).
 - The gRPC session has a 305 s server-side limit; the recognizer reconnects lazily on the next audio chunk.
-- With `~self_cancellation`, the streaming session is closed while a `~tts_action_names` action is active and
+- With `~self_cancellation`, the streaming session is closed while a `~tts_action_names` action is active (or a
+  `~tts_topic_names` topic is published) and
   reopened afterwards, not to recognize the robot's own voice.
 
 `Interim:` shows intermediate results, `Result:` the final result after the speaker finishes speaking:
@@ -162,6 +163,7 @@ Launches `sound_play`, `audio_capture` (microphone), `speech_recognition` and `s
 | `self_cancellation` | `true` | Ignore the audio while the robot speaks |
 | `tts_tolerance` | `1.0` | Seconds after speaking during which the audio is still ignored |
 | `tts_action_names` | `['sound_play']` | Actions of text-to-speech for self cancellation |
+| `tts_topic_names` | `['']` (none) | Audio topics of text-to-speech for self cancellation, not the microphone |
 | `google_cloud_credentials_json` | `""` | Path of the JSON key of Google Cloud |
 
 ### `parrotry.launch` / `parrotry.launch.xml`
@@ -246,6 +248,7 @@ Other parameters (read at start):
 | `~timeout_signal` | string | `/usr/share/sounds/freedesktop/stereo/network-connectivity-lost.ogg` | Sound on a failure |
 | `~self_cancellation` | bool | `true` | Ignore the audio while one of `~tts_action_names` is active |
 | `~tts_action_names` | string list | `['sound_play']` | Actions of text-to-speech |
+| `~tts_topic_names` | string list | `['']` (none) | Audio topics (`audio_common_msgs/AudioData`) of text-to-speech; the audio is ignored while they are published. Not `~audio_topic`, the microphone |
 | `~tts_tolerance` | double | `1.0` | Seconds after speaking during which the audio is still ignored |
 | `~google_key` | string | none | Key of the Google Web Speech API (`Google`; none: the public key) |
 | `~google_cloud_credentials_json` | string | none | Path of the JSON key (`GoogleCloud`, `GoogleCloudStream`). Empty: the default credentials (`GOOGLE_APPLICATION_CREDENTIALS`). For `GoogleCloudStream`, a set `GOOGLE_APPLICATION_CREDENTIALS` takes precedence |

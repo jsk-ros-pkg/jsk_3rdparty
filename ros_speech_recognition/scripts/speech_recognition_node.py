@@ -298,7 +298,11 @@ class ROSSpeechRecognition(object):
         self.tts_tolerance = ros_compat.get_param(node, "~tts_tolerance", 1.0)  # sec
         tts_action_names = ros_compat.get_param(node,
             '~tts_action_names', ['sound_play'])
-        self.tts_topic_names = ros_compat.get_param(node, '~tts_topic_names', ['audio'])
+        # the audio topics of text-to-speech, none by default: 'audio' would be the
+        # microphone (~audio_topic), which would cancel the recognition all the time;
+        # [''] instead of [] as ROS2 parameters need the type of the list
+        self.tts_topic_names = [t for t in ros_compat.get_param(
+            node, '~tts_topic_names', ['']) if t]
 
         self.tts_action = None
         self.last_tts = None
