@@ -10,7 +10,15 @@ requires-python = ">=3.10"
 dependencies = [
     "SpeechRecognition==3.9.0",
     "vosk==0.3.45",
-    "google-cloud-speech==2.26.0",
+    "google-cloud-speech==2.26.0; python_version < '3.14'",
+    # protobuf 4 of google-cloud-speech 2.26.0 fails to import on Python 3.14
+    # (Metaclasses with custom tp_new are not supported)
+    "google-cloud-speech; python_version >= '3.14'",
+    "protobuf>=6; python_version >= '3.14'",
+    # SpeechRecognition 3.9.0 imports aifc, and aifc audioop, which Python
+    # 3.13 removed (e.g. lyrical of resolute, Python 3.14)
+    "standard-aifc; python_version >= '3.13'",
+    "audioop-lts; python_version >= '3.13'",
 ]
 
 [tool.uv]
