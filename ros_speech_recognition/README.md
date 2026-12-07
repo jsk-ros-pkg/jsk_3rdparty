@@ -87,6 +87,15 @@ roslaunch ros_speech_recognition parrotry.launch
 roslaunch ros_speech_recognition parrotry.launch language:=ja-JP
 ```
 
+`rostopic echo` of ROS 1 prints the Japanese of the topics as `\uXXXX` escapes (e.g. `"\u3053\u3093\u306B\u3061\u306F"`).
+`ascii2uni` of `uni2ascii` turns them back into the characters
+([jsk-ros-pkg/jsk_demos#1347](https://github.com/jsk-ros-pkg/jsk_demos/issues/1347)):
+
+```bash
+sudo apt install uni2ascii
+rostopic echo /speech_to_text | ascii2uni -a U -q
+```
+
 `ros_speech_recognition.client.SpeechRecognitionClient` (ROS 1 only) wraps the service and dynamic_reconfigure:
 
 ```python
