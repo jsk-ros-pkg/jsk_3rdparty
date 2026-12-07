@@ -49,6 +49,7 @@
 
   <test_depend condition="$ROS_VERSION == 1">rostest</test_depend>
   <test_depend condition="$ROS_VERSION == 1">roslaunch</test_depend>
+  <test_depend condition="$ROS_VERSION == 2">ament_cmake_pytest</test_depend>
 
   <export>
     <build_type condition="$ROS_VERSION == 1">catkin</build_type>

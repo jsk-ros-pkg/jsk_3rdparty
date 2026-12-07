@@ -87,6 +87,15 @@ roslaunch ros_speech_recognition parrotry.launch
 roslaunch ros_speech_recognition parrotry.launch language:=ja-JP
 ```
 
+`rostopic echo` of ROS 1 prints the Japanese of the topics as `\uXXXX` escapes (e.g. `"\u3053\u3093\u306B\u3061\u306F"`).
+`ascii2uni` of `uni2ascii` turns them back into the characters
+([jsk-ros-pkg/jsk_demos#1347](https://github.com/jsk-ros-pkg/jsk_demos/issues/1347)):
+
+```bash
+sudo apt install uni2ascii
+rostopic echo /speech_to_text | ascii2uni -a U -q
+```
+
 `ros_speech_recognition.client.SpeechRecognitionClient` (ROS 1 only) wraps the service and dynamic_reconfigure:
 
 ```python
@@ -104,6 +113,21 @@ then the final utterance on `~voice_topic` as usual.
 
 - Endpointing combines Google's own `is_final` flag with a stability timer, `~google_cloud_endpoint_stable_s`
   (default: 1.0 s).
+- With short pauses, Google keeps one utterance and extends it, while the timer ends phrases in it: each Result (and
+  the Interim) carries only the words after the Results before, of the same utterance, e.g. `Result: 今日は` and then
+  `Result: いい天気ですね`, not `Result: 今日は いい天気ですね`. When Google rewrites a word already given, the next
+  Result starts from the phrase boundary (space or punctuation) before it, so that phrase is given again. When Google
+  finalizes the utterance, its words not given yet come at once, and nothing when there are none:
+
+  ```
+  Interim: こんにちは 今日はいい天気ですね。
+  Result: こんにちは 今日はいい天気ですね。
+  Interim: 散歩に
+  Interim: 散歩に行きましょう。
+  Result: 散歩に行きましょう。
+  Interim: 散歩に行こうか？
+  Result: 散歩に行こうか？
+  ```
 - The gRPC session has a 305 s server-side limit; the recognizer reconnects lazily on the next audio chunk.
 - With `~self_cancellation`, the streaming session is closed while a `~tts_action_names` action is active and
   reopened afterwards, not to recognize the robot's own voice.
