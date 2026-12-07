@@ -40,6 +40,12 @@ if("$ENV{ROS_VERSION}" EQUAL 2)
   # does not find this package while it is being built
   install(CODE "execute_process(COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/install_trained_data.py --data-dir \$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}/trained_data)")
 
+  if(BUILD_TESTING)
+    find_package(ament_cmake_pytest REQUIRED)
+    # GoogleCloudStreamingRecognizer with a fake Google streaming client (no network, no credentials)
+    ament_add_pytest_test(test_streaming_google_cloud test/test_streaming_google_cloud.py TIMEOUT 120)
+  endif()
+
   ament_package()
 
 else() # if("$ENV{ROS_VERSION}" EQUAL 2)
@@ -112,6 +118,10 @@ if(CATKIN_ENABLE_TESTING)
   add_rostest(test/test_rospy_node.test
     DEPENDENCIES ${PROJECT_NAME}_generate_virtualenv
   )
+  # GoogleCloudStream (streaming_google_cloud.py) is of python3
+  if("$ENV{ROS_PYTHON_VERSION}" STREQUAL "3")
+    add_rostest(test/test_streaming_google_cloud.test)
+  endif()
 endif()
 
 endif() # if("$ENV{ROS_VERSION}" EQUAL 2)

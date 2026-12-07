@@ -1,0 +1,4 @@
+<launch>
+  <!-- GoogleCloudStreamingRecognizer with a fake Google streaming client (no network, no credentials) -->
+  <test pkg="ros_speech_recognition" type="test_streaming_google_cloud.py" test-name="test_streaming_google_cloud" />
+</launch>
