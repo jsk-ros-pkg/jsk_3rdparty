@@ -5,6 +5,37 @@ import time
 
 import numpy as np
 
+# the end of a phrase: spaces (Google puts them between the phrases of
+# Japanese too) and punctuation
+_BOUNDARY = u" \u3000\t\n\u3001\u3002\uff0c\uff0e,.!?\uff01\uff1f"
+
+
+def _new_part(text, given):
+    """The part of the hypothesis TEXT of an utterance after GIVEN, the part
+    of the same utterance already given by a Result. Google may rewrite the end
+    of GIVEN later (its punctuation, or a word): when only the punctuation and
+    spaces differ, the rest is after it; when a word differs, the rest starts
+    at the phrase boundary (space or punctuation) before the difference, so the
+    rewritten phrase is given again; with no such boundary, all of TEXT."""
+    if not given:
+        return text
+    if text.startswith(given):
+        rest = text[len(given):]
+    else:
+        common = 0
+        for a, b in zip(text, given):
+            if a != b:
+                break
+            common += 1
+        if common >= len(given.rstrip(_BOUNDARY)):
+            rest = text[common:]
+        else:
+            boundary = max(text.rfind(c, 0, common) for c in _BOUNDARY)
+            if boundary < 0:
+                return text
+            rest = text[boundary + 1:]
+    return rest.lstrip(_BOUNDARY)
+
 
 class GoogleCloudStreamingRecognizer(object):
 
@@ -43,8 +74,13 @@ class GoogleCloudStreamingRecognizer(object):
 
     def _init_stream_state(self):
         self._audio_q = queue.Queue()
+        # the hypothesis of the utterance which Google has not finalized yet,
+        # and its part given by Results: with short pauses, Google keeps one
+        # utterance and extends it, while the stability timer ends phrases in it
         self._latest_text = ""
-        self._committed_text = ""
+        self._given_text = ""
+        # the rest of an utterance which Google finalized, not given yet
+        self._final_rest = None
         self._endpoint = False
         self._last_text_change = time.time()
         self._stop_evt = threading.Event()
@@ -90,15 +126,23 @@ class GoogleCloudStreamingRecognizer(object):
                 results = [r for r in response.results if r.alternatives]
                 if not results:
                     continue
-                text = "".join(r.alternatives[0].transcript for r in results)
-                is_final = any(r.is_final for r in results)
+                final = "".join(r.alternatives[0].transcript for r in results if r.is_final)
+                text = "".join(r.alternatives[0].transcript for r in results if not r.is_final)
                 with self._lock:
-                    if text != self._latest_text:
+                    if final.strip():
+                        # the end of the utterance: its rest at once, and the
+                        # next utterance starts afresh
+                        rest = _new_part(final, self._given_text)
+                        if rest.strip():
+                            self._final_rest = (rest if self._final_rest is None
+                                                else self._final_rest + " " + rest)
+                            self._endpoint = True
+                        self._given_text = ""
                         self._latest_text = text
                         self._last_text_change = time.time()
-                    if (is_final and text.strip()
-                            and text != self._committed_text):
-                        self._endpoint = True
+                    elif text != self._latest_text:
+                        self._latest_text = text
+                        self._last_text_change = time.time()
         except Exception as e:
             if self._stop_evt.is_set():
                 return  # closed by stop_stream()
@@ -126,8 +170,8 @@ class GoogleCloudStreamingRecognizer(object):
         self._audio_q.put(pcm)
 
         with self._lock:
-            if (self._latest_text.strip()
-                    and self._latest_text != self._committed_text
+            if (self._final_rest is None
+                    and _new_part(self._latest_text, self._given_text).strip()
                     and (time.time() - self._last_text_change) >= self._endpoint_stable_s):
                 self._endpoint = True
 
@@ -136,22 +180,26 @@ class GoogleCloudStreamingRecognizer(object):
     def decode_streams(self, streams): pass
 
     def get_result(self, stream):
+        """The words not given by a Result yet: the rest of a finalized
+        utterance, or the new part of the current hypothesis"""
         with self._lock:
-            latest = self._latest_text
-            if latest == self._committed_text:
-                return ""
-            return latest
+            if self._final_rest is not None:
+                return self._final_rest
+            return _new_part(self._latest_text, self._given_text)
 
     def is_endpoint(self, stream):
         with self._lock:
             return self._endpoint
 
     def reset(self, stream):
-        # Don't tear the gRPC stream down between utterances. Mark the latest
-        # text as consumed so late-arriving refinements for the same utterance
-        # don't re-fire endpoint.
+        # Don't tear the gRPC stream down between utterances. Mark the words
+        # of the Result as given, so that the later hypotheses of the same
+        # utterance give only the words after them.
         with self._lock:
-            self._committed_text = self._latest_text
+            if self._final_rest is not None:
+                self._final_rest = None
+            else:
+                self._given_text = self._latest_text
             self._endpoint = False
             self._last_text_change = time.time()
 
