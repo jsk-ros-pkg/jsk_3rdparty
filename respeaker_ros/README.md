@@ -131,7 +131,62 @@ Parameters:
 The DSP parameters of the device (e.g. `AGCONOFF`, `AGCGAIN`, `STATNOISEONOFF`, `GAMMAVAD_SR`, the writable entries of
 `PARAMETERS` in `src/respeaker_ros/__init__.py`) are read from the device at start and written to it when changed:
 with dynamic_reconfigure (`cfg/Respeaker.cfg`) on ROS 1, and as ROS 2 parameters of `respeaker_node` on ROS 2
-(0/1 flags are booleans there).
+(0/1 flags are booleans there). Those given at start, e.g. by a launch file, are written to the device instead of
+read from it:
+
+```xml
+<node name="respeaker_node" pkg="respeaker_ros" type="respeaker_node.py">
+  <param name="AGCONOFF" value="false" />  <!-- no automatic gain: the residual echo is not amplified -->
+  <param name="GAMMA_E" value="2.0" />     <!-- over-subtraction of the echo -->
+</node>
+```
+
+The writable parameters of the DSP of the device (XVF-3000; `PARAMETERS` in `src/respeaker_ros/__init__.py`, whose
+descriptions are those of the device). The defaults are those of `cfg/Respeaker.cfg`, read from a device by
+`respeaker_gencfg.py`; `AGCGAIN` is the gain of the AGC at that time, which changes while it runs. bool is an int of
+0 / 1 on the device, a bool of dynamic_reconfigure (ROS 1) and of the ROS 2 parameters.
+
+| Parameter | Type | Range | Default | |
+|---|---|---|---|---|
+| `AECFREEZEONOFF` | bool | off / on | off | Adaptive Echo Canceler updates inhibit. 0 = Adaptation enabled 1 = Freeze adaptation, filter only |
+| `AECNORM` | double | 0.25 .. 16 | 2 | Limit on norm of AEC filter coefficients |
+| `HPFONOFF` | int | 0 .. 3 | 1 | High-pass Filter on microphone signals. 0 = OFF 1 = ON - 70 Hz cut-off 2 = ON - 125 Hz cut-off 3 = ON - 180 Hz cut-off |
+| `RT60ONOFF` | bool | off / on | on | RT60 Estimation for AES. 0 = OFF 1 = ON |
+| `AECSILENCELEVEL` | double | 1e-09 .. 1 | 0 | Threshold for signal detection in AEC [-inf .. 0] dBov (Default: -80dBov = 10log10(1x10-8)) |
+| `AGCONOFF` | bool | off / on | on | Automatic Gain Control. 0 = OFF 1 = ON |
+| `AGCMAXGAIN` | double | 1 .. 1000 | 31.6 | Maximum AGC gain factor. [0 .. 60] dB (default 30dB = 20log10(31.6)) |
+| `AGCDESIREDLEVEL` | double | 1e-08 .. 0.99 | 0.005 | Target power level of the output signal. [-inf .. 0] dBov (default: -23dBov = 10log10(0.005)) |
+| `AGCGAIN` | double | 1 .. 1000 | 11.1196 | Current AGC gain factor. [0 .. 60] dB (default: 0.0dB = 20log10(1.0)) |
+| `AGCTIME` | double | 0.1 .. 1 | 0.982401 | Ramps-up / down time-constant in seconds. |
+| `CNIONOFF` | bool | off / on | on | Comfort Noise Insertion. 0 = OFF 1 = ON |
+| `FREEZEONOFF` | bool | off / on | off | Adaptive beamformer updates. 0 = Adaptation enabled 1 = Freeze adaptation, filter only |
+| `STATNOISEONOFF` | bool | off / on | on | Stationary noise suppression. 0 = OFF 1 = ON |
+| `GAMMA_NS` | double | 0 .. 3 | 1 | Over-subtraction factor of stationary noise. min .. max attenuation |
+| `MIN_NS` | double | 0 .. 1 | 0.15 | Gain-floor for stationary noise suppression. [-inf .. 0] dB (default: -16dB = 20log10(0.15)) |
+| `NONSTATNOISEONOFF` | bool | off / on | on | Non-stationary noise suppression. 0 = OFF 1 = ON |
+| `GAMMA_NN` | double | 0 .. 3 | 1.1 | Over-subtraction factor of non- stationary noise. min .. max attenuation |
+| `MIN_NN` | double | 0 .. 1 | 0.3 | Gain-floor for non-stationary noise suppression. [-inf .. 0] dB (default: -10dB = 20log10(0.3)) |
+| `ECHOONOFF` | bool | off / on | on | Echo suppression. 0 = OFF 1 = ON |
+| `GAMMA_E` | double | 0 .. 3 | 1 | Over-subtraction factor of echo (direct and early components). min .. max attenuation |
+| `GAMMA_ETAIL` | double | 0 .. 3 | 1 | Over-subtraction factor of echo (tail components). min .. max attenuation |
+| `GAMMA_ENL` | double | 0 .. 5 | 1 | Over-subtraction factor of non-linear echo. min .. max attenuation |
+| `NLATTENONOFF` | bool | off / on | off | Non-Linear echo attenuation. 0 = OFF 1 = ON |
+| `NLAEC_MODE` | int | 0 .. 2 | 0 | Non-Linear AEC training mode. 0 = OFF 1 = ON - phase 1 2 = ON - phase 2 |
+| `TRANSIENTONOFF` | bool | off / on | on | Transient echo suppression. 0 = OFF 1 = ON |
+| `STATNOISEONOFF_SR` | bool | off / on | on | Stationary noise suppression for ASR. 0 = OFF 1 = ON |
+| `NONSTATNOISEONOFF_SR` | bool | off / on | on | Non-stationary noise suppression for ASR. 0 = OFF 1 = ON |
+| `GAMMA_NS_SR` | double | 0 .. 3 | 1 | Over-subtraction factor of stationary noise for ASR. [0.0 .. 3.0] (default: 1.0) |
+| `GAMMA_NN_SR` | double | 0 .. 3 | 1.1 | Over-subtraction factor of non-stationary noise for ASR. [0.0 .. 3.0] (default: 1.1) |
+| `MIN_NS_SR` | double | 0 .. 1 | 0.15 | Gain-floor for stationary noise suppression for ASR. [-inf .. 0] dB (default: -16dB = 20log10(0.15)) |
+| `MIN_NN_SR` | double | 0 .. 1 | 0.3 | Gain-floor for non-stationary noise suppression for ASR. [-inf .. 0] dB (default: -10dB = 20log10(0.3)) |
+| `GAMMAVAD_SR` | double | 0 .. 1000 | 15 | Set the threshold for voice activity detection. [-inf .. 60] dB (default: 3.5dB 20log10(1.5)) |
+
+For the echo of a speaker near the microphones (e.g. a robot answering by the speaker jack of the ReSpeaker, the
+reference of its echo cancellation): `AGCONOFF` off not to amplify the residual echo, `GAMMA_E`, `GAMMA_ETAIL`,
+`GAMMA_ENL` up (e.g. 2.0) to subtract more of it (and of the voice of the user with it), `ECHOONOFF` and
+`TRANSIENTONOFF` on, `NLATTENONOFF` on for a distorting speaker. The read-only ones (`AECPATHCHANGE`, `RT60`,
+`AECSILENCEMODE`, `SPEECHDETECTED`, `FSBUPDATED`, `FSBPATHCHANGE`, `VOICEACTIVITY`, `DOAANGLE`) are the status of the
+device: `sound_direction` is from `DOAANGLE` (with `~doa_yaw_offset`), `is_speeching` from `VOICEACTIVITY`.
 
 ### speech_to_text.py
 
