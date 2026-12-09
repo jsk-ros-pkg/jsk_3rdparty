@@ -131,7 +131,15 @@ Parameters:
 The DSP parameters of the device (e.g. `AGCONOFF`, `AGCGAIN`, `STATNOISEONOFF`, `GAMMAVAD_SR`, the writable entries of
 `PARAMETERS` in `src/respeaker_ros/__init__.py`) are read from the device at start and written to it when changed:
 with dynamic_reconfigure (`cfg/Respeaker.cfg`) on ROS 1, and as ROS 2 parameters of `respeaker_node` on ROS 2
-(0/1 flags are booleans there).
+(0/1 flags are booleans there). Those given at start, e.g. by a launch file, are written to the device instead of
+read from it:
+
+```xml
+<node name="respeaker_node" pkg="respeaker_ros" type="respeaker_node.py">
+  <param name="AGCONOFF" value="false" />  <!-- no automatic gain: the residual echo is not amplified -->
+  <param name="GAMMA_E" value="2.0" />     <!-- over-subtraction of the echo -->
+</node>
+```
 
 ### speech_to_text.py
 

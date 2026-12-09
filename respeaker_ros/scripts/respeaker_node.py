@@ -3,6 +3,7 @@
 # Author: furushchev <furushchev@jsk.imi.i.u-tokyo.ac.jp>
 
 from respeaker_ros import *
+from respeaker_ros.config import given_parameters, initial_config
 
 
 class RespeakerNode(object):
@@ -31,8 +32,10 @@ class RespeakerNode(object):
         self.pub_doa = rospy.Publisher("sound_localization", PoseStamped, queue_size=1, latch=True)
         self.pub_audio = rospy.Publisher("audio", AudioData, queue_size=10)
         self.pub_speech_audio = rospy.Publisher("speech_audio", AudioData, queue_size=10)
-        # init config
+        # init config: the parameters of the device given at start (e.g. <param name="AGCONOFF" value="false" />
+        # of a launch file) are written to it, the others are read from it
         self.config = None
+        self.given_config = given_parameters(reconfigure_defaults(), lambda name: rospy.get_param(name, None))
         self.dyn_srv = Server(RespeakerConfig, self.on_config)
         # start
         self.respeaker_audio = RespeakerAudio(self.on_audio, suppress_error=suppress_pyaudio_error,
@@ -63,9 +66,9 @@ class RespeakerNode(object):
 
     def on_config(self, config, level):
         if self.config is None:
-            # first get value from device and set them as ros parameters
-            for name in config.keys():
-                config[name] = self.respeaker.read(name)
+            # first write the parameters given at start to the device, get the others from it, and set them
+            # as ros parameters
+            config = initial_config(config, self.given_config, self.respeaker.read, self.respeaker.write)
         else:
             # if there is different values, write them to device
             for name, value in config.items():
@@ -145,7 +148,8 @@ def reconfigure_defaults():
     jsk_ros1_ros2_compat, generated from PARAMETERS the same way as
     scripts/respeaker_gencfg.py generates cfg/Respeaker.cfg (read/write
     ones; 0/1 ints as bool). The actual values are read from the device at
-    start (see on_config). Ignored on ROS1, which uses RespeakerConfig."""
+    start, or written to it if given (see on_config). On ROS1, which uses
+    RespeakerConfig, only their names are used (the parameters given)."""
     defaults = {}
     for name, val in PARAMETERS.items():
         type_, max_, min_, rw_ = val[2:6]
@@ -195,8 +199,11 @@ class RespeakerNodeCompat(RespeakerNode):
         self.pub_doa = ros_compat.create_publisher(node, "sound_localization", PoseStamped, queue_size=1, latch=True)
         self.pub_audio = ros_compat.create_publisher(node, "audio", AudioData, queue_size=10)
         self.pub_speech_audio = ros_compat.create_publisher(node, "speech_audio", AudioData, queue_size=10)
-        # init config
+        # init config: the parameters of the device given at start (e.g. <param name="AGCONOFF" value="false" />
+        # of a launch file) are written to it, the others are read from it
         self.config = None
+        self.given_config = given_parameters(reconfigure_defaults(),
+                                             lambda name: ros_compat.get_param(node, name, None))
         self.dyn_srv = ros_compat.create_reconfigure_server(
             node, RespeakerConfig, self.on_config, reconfigure_defaults())
         # make the parameters show the values read from the device, so
