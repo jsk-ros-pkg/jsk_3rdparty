@@ -29,6 +29,12 @@ if("$ENV{ROS_VERSION}" EQUAL 2)
     USE_SOURCE_PERMISSIONS
   )
 
+  if(BUILD_TESTING)
+    # the initial config of respeaker_node.py, without the device
+    find_package(ament_cmake_pytest REQUIRED)
+    ament_add_pytest_test(test_initial_config test/test_initial_config.py)
+  endif()
+
   ament_package()
 
 else() # if("$ENV{ROS_VERSION}" EQUAL 2)
@@ -86,6 +92,8 @@ if(CATKIN_ENABLE_TESTING)
   add_rostest(test/test_rospy_node.test
     DEPENDENCIES ${PROJECT_NAME}_generate_virtualenv
   )
+  # the initial config of respeaker_node.py, without the device
+  add_rostest(test/test_initial_config.test)
 endif()
 
 endif() # if("$ENV{ROS_VERSION}" EQUAL 2)

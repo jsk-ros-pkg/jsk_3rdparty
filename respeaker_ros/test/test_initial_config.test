@@ -1,0 +1,3 @@
+<launch>
+  <test pkg="respeaker_ros" type="test_initial_config.py" test-name="test_initial_config" />
+</launch>
